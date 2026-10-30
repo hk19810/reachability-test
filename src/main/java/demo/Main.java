@@ -12,11 +12,14 @@ public final class Main {
         }
         // Local file URI only; no file is opened or written.
         String pathJson = "\"" + Path.of("sample.txt").toAbsolutePath().toUri() + "\"";
+        // JSON contains an escaped quote in its field name: {"display\"name":1}.
+        String fieldNameJson = "{\"display\\\"name\":1}";
         String durationJson = "\"P2DT3H\"";
         String eventJson = "{\"kind\":\"example\",\"message\":\"hello\"}";
         String settingsYaml = "title: weekly\nretentionDays: 30\n";
         if (mode.equals("single") || mode.equals("both")) {
             SingleFileExamples e = new SingleFileExamples();
+            System.out.println("single field names: " + e.readFieldNames(fieldNameJson));
             System.out.println("single path: " + e.readPath(pathJson));
             System.out.println("single duration: " + e.readDuration(durationJson));
             System.out.println("single event: " + e.readEvent(eventJson).message);
@@ -25,6 +28,7 @@ public final class Main {
         }
         if (mode.equals("cross") || mode.equals("both")) {
             CrossFileExamples e = new CrossFileExamples();
+            System.out.println("cross field names: " + e.readFieldNames(fieldNameJson));
             System.out.println("cross path: " + e.readPath(pathJson));
             System.out.println("cross duration: " + e.readDuration(durationJson));
             System.out.println("cross event: " + e.readEvent(eventJson).message);

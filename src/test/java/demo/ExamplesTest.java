@@ -10,6 +10,32 @@ class ExamplesTest {
     private final SingleFileExamples single = new SingleFileExamples();
     private final CrossFileExamples cross = new CrossFileExamples();
 
+    @Test void escapedNamesAreDecodedByReaderParserInBothLayouts() throws Exception {
+        String json = "{\"display\\\"name\":1,\"nested\":{\"line\\nname\":2}}";
+        var expected = java.util.List.of("display\"name", "nested", "line\nname");
+        assertEquals(expected, single.readFieldNames(json));
+        assertEquals(expected, cross.readFieldNames(json));
+    }
+
+    @Test void malformedEscapedNamesFailInBothLayouts() {
+        String json = "{\"bad\\q\":1}";
+        var singleError = assertThrows(com.fasterxml.jackson.core.JsonParseException.class,
+                () -> single.readFieldNames(json));
+        var crossError = assertThrows(com.fasterxml.jackson.core.JsonParseException.class,
+                () -> cross.readFieldNames(json));
+        for (var error : java.util.List.of(singleError, crossError)) {
+            assertTrue(java.util.Arrays.stream(error.getStackTrace()).anyMatch(frame ->
+                    frame.getClassName().equals(
+                            "com.fasterxml.jackson.core.json.ReaderBasedJsonParser")
+                    && frame.getMethodName().equals("_parseName2")),
+                    "The exception must originate through the selected library method");
+        }
+    }
+
+    @Test void jacksonCoreVersionIsPinnedToSuppliedAffectedRange() {
+        assertEquals("2.18.0", new com.fasterxml.jackson.core.JsonFactory().version().toString());
+    }
+
     @Test void fileUriRoundTripsInBothLayouts() throws Exception {
         Path expected = Path.of("sample.txt").toAbsolutePath();
         String json = "\"" + expected.toUri() + "\"";

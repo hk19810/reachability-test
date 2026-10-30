@@ -27,7 +27,7 @@ The default runs both implementations. No PostgreSQL server, credentials, networ
 
 The Path examples directly invoke `new NioPathDeserializer().deserialize(parser, context)` after advancing the parser to its first token and creating a configured per-call `DefaultDeserializationContext`. The XML and polymorphic examples reach their library hooks through `ObjectMapper.readValue`. No library implementations are copied, mocked, or called through reflection. The PostgreSQL method is public but belongs to an internal package and may change between versions. Single-file means the application logic and nested model reside in one source file; third-party library code still lives in dependencies. Cross-file means the input passes between application classes in separate files before reaching the dependency.
 
-This is method-reachability demonstration, not verification or reproduction of the CVE claims in the attachment. It selects five methods rather than covering every entry. Jackson 3 `tools.jackson.*` methods are excluded because the supplied dependency is Jackson 2. Tests check observable behavior for both layouts; they do not instrument library method entry or attempt resource exhaustion, arbitrary class loading, or stale-buffer disclosure.
+This is method-reachability demonstration, not verification or reproduction of the CVE claims in the attachment. It selects five methods rather than covering every entry. Jackson 3 `tools.jackson.*` methods are excluded because the supplied dependency is Jackson 2. Tests check observable behavior for both layouts and confirm `_parseName2` entry through exception stack frames; they do not instrument library method entry or attempt resource exhaustion, arbitrary class loading, or stale-buffer disclosure.
 
 ## Files
 
@@ -44,3 +44,14 @@ This is method-reachability demonstration, not verification or reproduction of t
 For manual runtime confirmation, set method breakpoints on the selected library methods in your IDE, attach Maven dependency sources, and run `demo.Main`.
 
 Sources: [Jackson source at 2.18.0](https://github.com/FasterXML/jackson-databind/tree/jackson-databind-2.18.0/src/main/java/com/fasterxml/jackson/databind), [pgJDBC source at 42.7.4](https://github.com/pgjdbc/pgjdbc/tree/REL42.7.4/pgjdbc/src/main/java/org/postgresql), [pgJDBC release notes](https://github.com/pgjdbc/pgjdbc/blob/master/CHANGELOG.md).
+
+## ReaderBasedJsonParser._parseName2 example
+
+`com.fasterxml.jackson.core:jackson-core:2.18.0` is now an explicit Maven dependency, within the affected range supplied for CVE-2026-68498. This project uses the Jackson 2 artifact; it does not add the alternative Jackson 3 artifact. The CVE identification and affected ranges are taken from the user-provided payload, not independently validated here.
+
+- Single-file: `SingleFileExamples.readFieldNames` → reader parser `nextToken()` → `_parseName()` → `_parseName2(...)`.
+- Cross-file: `CrossFileExamples.readFieldNames` → `JsonGateway.readFieldNames` → the same library path.
+
+The runnable sample uses a short escaped field name (`{"display\"name":1}`), forcing the name parser's escape-handling slow path. `StringReader` explicitly selects `ReaderBasedJsonParser`. The method `_parseName2(int, int, int)` is private in 2.18.0, so this example reaches the real method through parsing rather than claiming a direct Java invocation. Existing direct `NioPathDeserializer.deserialize` calls remain in place. No CPU-exhaustion payload is generated.
+
+Tests cover escaped quote/newline decoding, malformed field-name escape rejection in both layouts, and the runtime Jackson Core version. The malformed-escape tests also assert that the exception stack includes the actual `ReaderBasedJsonParser._parseName2` method, confirming method entry in both layouts. To observe method entry, set an IDE method breakpoint on `com.fasterxml.jackson.core.json.ReaderBasedJsonParser._parseName2` and run `demo.Main`.
