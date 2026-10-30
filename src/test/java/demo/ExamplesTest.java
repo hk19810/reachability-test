@@ -45,6 +45,14 @@ class ExamplesTest {
                 () -> cross.readPath("123"));
     }
 
+    @Test void yamlSettingsLoadInBothLayouts() {
+        String yaml = "title: weekly\nretentionDays: 30\n";
+        assertEquals("weekly", single.readSettings(yaml).title);
+        assertEquals(30, single.readSettings(yaml).retentionDays);
+        assertEquals("weekly", cross.readSettings(yaml).title);
+        assertEquals(30, cross.readSettings(yaml).retentionDays);
+    }
+
     @Test void malformedInputsAreRejectedInBothLayouts() {
         assertThrows(Exception.class, () -> single.readDuration("\"invalid\""));
         assertThrows(Exception.class, () -> cross.readDuration("\"invalid\""));

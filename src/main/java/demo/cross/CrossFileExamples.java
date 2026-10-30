@@ -8,6 +8,7 @@ import java.nio.file.Path;
 public final class CrossFileExamples {
     private final JsonGateway jsonGateway = new JsonGateway();
     private final BufferGateway bufferGateway = new BufferGateway();
+    private final YamlGateway yamlGateway = new YamlGateway();
 
     public Path readPath(String json) throws IOException {
         return jsonGateway.deserializePath(json);
@@ -23,5 +24,9 @@ public final class CrossFileExamples {
 
     public byte[] writePadding(int count) throws IOException {
         return bufferGateway.writePadding(count);
+    }
+
+    public Settings readSettings(String yaml) {
+        return yamlGateway.read(yaml);
     }
 }

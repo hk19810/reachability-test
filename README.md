@@ -1,6 +1,6 @@
 # Java Maven method usage demo
 
-Requires JDK 17+ and Maven 3.6.3+. This local learning/scanner fixture deliberately pins the dependency coordinates supplied in the attachment: Jackson Databind 2.18.0 and PostgreSQL JDBC 42.7.4. These are historical versions associated with the supplied vulnerability report; do not use this fixture as a production dependency baseline.
+Requires JDK 17+ and Maven 3.6.3+. This local learning/scanner fixture deliberately pins the dependency coordinates supplied in the attachment: Jackson Databind 2.18.0 and PostgreSQL JDBC 42.7.4. SnakeYAML 1.33 is pinned too, for CVE-2022-1471: its fixed version, 2.0, removes the `Constructor(Class)` constructor the examples call, so a bump to 2.0 does not compile until those calls change. These are historical versions associated with the supplied vulnerability report; do not use this fixture as a production dependency baseline.
 
 ## Run
 
@@ -23,19 +23,22 @@ The default runs both implementations. No PostgreSQL server, credentials, networ
 | `com.fasterxml.jackson.databind.ext.CoreXMLDeserializers.Std._deserialize` | `SingleFileExamples.readDuration` → `ObjectMapper.readValue` | `CrossFileExamples.readDuration` → `JsonGateway.read` → `ObjectMapper.readValue` | Jackson dispatches to the XML Duration deserializer |
 | `com.fasterxml.jackson.databind.jsontype.impl.TypeDeserializerBase._findDeserializer` | `SingleFileExamples.readEvent` → `ObjectMapper.readValue`, using nested `Event` | `CrossFileExamples.readEvent` → `JsonGateway.read`, using `Event.java` | NAME polymorphism selects the default implementation |
 | `org.postgresql.util.internal.PgBufferedOutputStream.writeZeros` | `SingleFileExamples.writePadding` → `writeZeros` | `CrossFileExamples.writePadding` → `BufferGateway.writePadding` → `writeZeros` | Direct driver method call |
+| `org.yaml.snakeyaml.constructor.Constructor.<init>(Class)`, `org.yaml.snakeyaml.Yaml.load` | `SingleFileExamples.readSettings` → `new Constructor(Settings.class)` → `Yaml.load` | `CrossFileExamples.readSettings` → `YamlGateway.read` → `new Constructor(Settings.class)` → `Yaml.load` | Direct constructor and method calls |
 
 The Path examples directly invoke `new NioPathDeserializer().deserialize(parser, context)` after advancing the parser to its first token and creating a configured per-call `DefaultDeserializationContext`. The XML and polymorphic examples reach their library hooks through `ObjectMapper.readValue`. No library implementations are copied, mocked, or called through reflection. The PostgreSQL method is public but belongs to an internal package and may change between versions. Single-file means the application logic and nested model reside in one source file; third-party library code still lives in dependencies. Cross-file means the input passes between application classes in separate files before reaching the dependency.
 
-This is method-reachability demonstration, not verification or reproduction of the CVE claims in the attachment. It selects four methods rather than covering every entry. Jackson 3 `tools.jackson.*` methods are excluded because the supplied dependency is Jackson 2. Tests check observable behavior for both layouts; they do not instrument library method entry or attempt resource exhaustion, arbitrary class loading, or stale-buffer disclosure.
+This is method-reachability demonstration, not verification or reproduction of the CVE claims in the attachment. It selects five methods rather than covering every entry. Jackson 3 `tools.jackson.*` methods are excluded because the supplied dependency is Jackson 2. Tests check observable behavior for both layouts; they do not instrument library method entry or attempt resource exhaustion, arbitrary class loading, or stale-buffer disclosure.
 
 ## Files
 
 - `src/main/java/demo/Main.java`: runs either or both layouts.
-- `src/main/java/demo/single/SingleFileExamples.java`: all four same-file examples.
+- `src/main/java/demo/single/SingleFileExamples.java`: all five same-file examples.
 - `src/main/java/demo/cross/CrossFileExamples.java`: cross-file service entry points.
 - `src/main/java/demo/cross/JsonGateway.java`: Jackson call site.
 - `src/main/java/demo/cross/Event.java`: separately declared polymorphic model.
 - `src/main/java/demo/cross/BufferGateway.java`: PostgreSQL call site.
+- `src/main/java/demo/cross/YamlGateway.java`: SnakeYAML call site.
+- `src/main/java/demo/cross/Settings.java`: separately declared YAML model.
 - `src/test/java/demo/ExamplesTest.java`: behavior checks for both layouts.
 
 For manual runtime confirmation, set method breakpoints on the selected library methods in your IDE, attach Maven dependency sources, and run `demo.Main`.

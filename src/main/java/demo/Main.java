@@ -14,12 +14,14 @@ public final class Main {
         String pathJson = "\"" + Path.of("sample.txt").toAbsolutePath().toUri() + "\"";
         String durationJson = "\"P2DT3H\"";
         String eventJson = "{\"kind\":\"example\",\"message\":\"hello\"}";
+        String settingsYaml = "title: weekly\nretentionDays: 30\n";
         if (mode.equals("single") || mode.equals("both")) {
             SingleFileExamples e = new SingleFileExamples();
             System.out.println("single path: " + e.readPath(pathJson));
             System.out.println("single duration: " + e.readDuration(durationJson));
             System.out.println("single event: " + e.readEvent(eventJson).message);
             System.out.println("single padding bytes: " + e.writePadding(4).length);
+            System.out.println("single settings: " + e.readSettings(settingsYaml).title);
         }
         if (mode.equals("cross") || mode.equals("both")) {
             CrossFileExamples e = new CrossFileExamples();
@@ -27,6 +29,7 @@ public final class Main {
             System.out.println("cross duration: " + e.readDuration(durationJson));
             System.out.println("cross event: " + e.readEvent(eventJson).message);
             System.out.println("cross padding bytes: " + e.writePadding(4).length);
+            System.out.println("cross settings: " + e.readSettings(settingsYaml).title);
         }
     }
 }

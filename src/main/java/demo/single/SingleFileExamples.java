@@ -7,6 +7,8 @@ import com.fasterxml.jackson.databind.deser.DefaultDeserializationContext;
 import com.fasterxml.jackson.databind.ext.NioPathDeserializer;
 
 import org.postgresql.util.internal.PgBufferedOutputStream;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.Constructor;
 import javax.xml.datatype.Duration;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -48,8 +50,18 @@ public final class SingleFileExamples {
         return bytes.toByteArray();
     }
 
+    public Settings readSettings(String yaml) {
+        Yaml parser = new Yaml(new Constructor(Settings.class));
+        return parser.load(yaml);
+    }
+
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "kind", defaultImpl = Event.class)
     public static class Event {
         public String message;
+    }
+
+    public static class Settings {
+        public String title;
+        public int retentionDays;
     }
 }
